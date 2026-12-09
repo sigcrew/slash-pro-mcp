@@ -55,12 +55,23 @@ function show(value: unknown, limit = 200): string {
   return cut(Array.from(pyStr(value)).filter(isPrintable).join(""), limit);
 }
 
+/** Temp token files being written; removed on Ctrl-C so no copy of the token is left behind. */
+export const pendingTemp = new Set<string>();
+
+/** Ctrl-C: remove temp token files, then "cancelled". (Writes are synchronous today, so this guards future changes.) */
+export function cleanupOnInterrupt(): void {
+  for (const tmp of pendingTemp) rmSync(tmp, { force: true });
+  pendingTemp.clear();
+  console.error("cancelled");
+}
+
 /** Write `token` to `path` (0600, in a 0700 directory) via a temp file, then read it back. */
 function save(path: string, token: string, force: boolean): void {
   const dir = dirname(path);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const tmp = join(dir, `.token-${randomBytes(6).toString("hex")}`);
   const fd = openSync(tmp, "wx", 0o600);
+  pendingTemp.add(tmp);
   let open = true;
   try {
     writeSync(fd, token);
@@ -75,6 +86,8 @@ function save(path: string, token: string, force: boolean): void {
     if (open) closeSync(fd);
     rmSync(tmp, { force: true });
     throw error;
+  } finally {
+    pendingTemp.delete(tmp);
   }
   if (readTokenFile(path) !== token) throw new ConfigError(`token file ${path} did not read back correctly`);
 }
@@ -186,7 +199,7 @@ export async function main(argv: string[], env: Env = process.env, fetchImpl?: F
     return 2;
   }
   const onInterrupt = () => {
-    console.error("cancelled");
+    cleanupOnInterrupt();
     process.exit(130);
   };
   process.once("SIGINT", onInterrupt);

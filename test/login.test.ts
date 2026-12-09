@@ -184,3 +184,14 @@ test("default scopes cover the core tools", () => {
   // The server never lets a write scope stand in for a read scope (document:write aside).
   assert.equal(scopeNote(login.DEFAULT_SCOPES.split(","), new Set(["tickets", "documents", "meetings"])), "");
 });
+
+test("Ctrl-C removes a temp token file being written", (t) => {
+  const { out } = harness(t);
+  const file = join(tmp(), ".token-abc");
+  writeFileSync(file, NEW_TOKEN);
+  login.pendingTemp.add(file);
+  login.cleanupOnInterrupt();
+  assert.ok(!existsSync(file));
+  assert.equal(login.pendingTemp.size, 0);
+  assert.ok(out().includes("cancelled"));
+});
