@@ -331,7 +331,13 @@ export class SlashClient {
     }
     let data: unknown = null;
     if ((response.headers.get("Content-Type") ?? "").includes("json") && text) {
-      const payload = JSON.parse(text);
+      let payload: unknown;
+      try {
+        payload = JSON.parse(text);
+      } catch {
+        // The parser's message quotes part of the body: report a fixed text instead.
+        throw new ValueError("서버 응답이 올바른 JSON이 아님");
+      }
       data = isDict(payload) && Object.hasOwn(payload, "data") ? payload.data : payload;
     }
     return {
