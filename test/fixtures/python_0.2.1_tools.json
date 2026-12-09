@@ -1,0 +1,2362 @@
+[
+ {
+  "name": "create_project",
+  "description": "Create a project (needs projects:write). key: `^[A-Z][A-Z0-9]{1,19}$`, the KEY in KEY-N, fixed\nafter creation.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "key",
+    "name"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "update_project",
+  "description": "Change a project's name and/or description (needs projects:write).",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "key"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_tickets",
+  "description": "List tickets, newest first; the whole workspace unless project_key. status: `todo,in_progress` (default),\nany comma list (canceled included) or `all`. prd: PRD page id or `none`. assignee: member name, user id or 'me'.\nblocked: true = blocked only, false = unblocked only. limit: max 200.",
+  "inputSchema": {
+   "properties": {
+    "project_key": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "status": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "prd": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "assignee": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "blocked": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "limit": {
+     "default": 50,
+     "type": "integer"
+    }
+   },
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_ticket",
+  "description": "Full working context of one ticket (description, checklist, evidence, relations, handoffs, activity).\nkey: e.g. CORE-23.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "key"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "start_verification",
+  "description": "Call before verifying: pins the current answers and the commits under test (immutable ids such as\nrepo@full-SHA, exactly as in the report). Pass the returned id as report.run_id to add_verification. List every\nverification_basis.new_answer_question_ids in report.answers_acknowledged, or the server returns 422.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "commits": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "key",
+    "commits"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "add_verification",
+  "description": "Record a verification report. A report whose run is stale or missing is kept but does not count\nas the latest pass.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "report": {
+     "additionalProperties": false,
+     "properties": {
+      "run_id": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "description": "id returned by start_verification"
+      },
+      "verdict": {
+       "enum": [
+        "passed",
+        "failed",
+        "blocked"
+       ],
+       "type": "string"
+      },
+      "stage": {
+       "enum": [
+        "self",
+        "review",
+        "fix",
+        "re_review",
+        "smoke"
+       ],
+       "type": "string"
+      },
+      "commits": {
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 50,
+       "type": "array"
+      },
+      "prs": {
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 50,
+       "type": "array"
+      },
+      "tests": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "command": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+         },
+         "result": {
+          "enum": [
+           "passed",
+           "failed"
+          ],
+          "type": "string"
+         },
+         "summary": {
+          "default": "",
+          "maxLength": 2000,
+          "type": "string"
+         }
+        },
+        "required": [
+         "command",
+         "result"
+        ],
+        "type": "object"
+       },
+       "maxItems": 20,
+       "type": "array"
+      },
+      "issues_found": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "text": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+         },
+         "severity": {
+          "enum": [
+           "important",
+           "minor"
+          ],
+          "type": "string"
+         },
+         "resolved": {
+          "default": false,
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "text",
+         "severity"
+        ],
+        "type": "object"
+       },
+       "maxItems": 100,
+       "type": "array"
+      },
+      "human_todo": {
+       "description": "things only a person can do",
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 100,
+       "type": "array"
+      },
+      "checklist_passed": {
+       "description": "checklist row ids",
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 200,
+       "type": "array"
+      },
+      "answers_acknowledged": {
+       "description": "all new_answer_question_ids from start_verification",
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 200,
+       "type": "array"
+      }
+     },
+     "required": [
+      "verdict",
+      "stage"
+     ],
+     "type": "object"
+    }
+   },
+   "required": [
+    "key",
+    "report"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "create_ticket",
+  "description": "Create a ticket; returns its key. title or follows is required. priority: low|medium|high|urgent.\nstatus: backlog|todo|in_progress|review|done, set after creation (canceled: web app only).\nprd_page_id: a PRD of the same project. parent: a regular ticket in the same project (sub-ticket, no nesting).\nfollows: origin key(s), comma-separated (max 20), making this a follow-up: the first origin's ✗ checklist rows move\nover and an empty title/description is drafted from it; take_rejected=True also copies the other origins' ✗ rows.\nrequest_builder=True hands it to the first origin's builder; to (+ model: undated alias) hands it to that agent.\nOrdering: relate_ticket(kind=blocks). If a later step fails, the result still names the new key: don't retry.",
+  "inputSchema": {
+   "properties": {
+    "project_key": {
+     "type": "string"
+    },
+    "title": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "priority": {
+     "default": "medium",
+     "type": "string"
+    },
+    "status": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "follows": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "request_builder": {
+     "default": false,
+     "type": "boolean"
+    },
+    "to": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "model": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "prd_page_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "take_rejected": {
+     "default": false,
+     "type": "boolean"
+    },
+    "parent": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "project_key"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "relate_ticket",
+  "description": "Add relation `key kind target_key` (reverse=True: `target_key kind key`). kind=follows: key is a\nfollow-up of target (several allowed); take_rejected=True copies the target's uncopied ✗ checklist rows, otherwise\nonly their count is reported. kind=blocks: key must finish before target can start.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    },
+    "target_key": {
+     "type": "string"
+    },
+    "reverse": {
+     "default": false,
+     "type": "boolean"
+    },
+    "take_rejected": {
+     "default": false,
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "key",
+    "kind",
+    "target_key"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "update_ticket",
+  "description": "Change status, assignee and/or due; omitted ones stay. status: backlog|todo|in_progress|review|done\n(canceled: web app; follow the workspace rules on who sets done). assignee: member name or user id. due: YYYY-MM-DD.\n\"none\" clears assignee or due.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "status": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "assignee": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "due": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "key"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "add_note",
+  "description": "Add a markdown note to a ticket's timeline. Verification: add_verification; handing work on:\nadd_handoff.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "body": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "key",
+    "body"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "add_handoff",
+  "description": "Add a handoff note. goal is required. verification: how to verify. to: receiving agent label; model:\nundated model alias (usually empty). role: builder|verifier|planner. trigger: human|agent (default agent; a token's\nhuman is stored as agent). pr_urls / head_shas: the version to verify.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "goal": {
+     "type": "string"
+    },
+    "done": {
+     "default": "",
+     "type": "string"
+    },
+    "remaining": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "acceptance": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "verification": {
+     "default": "",
+     "type": "string"
+    },
+    "to": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "model": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "role": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "trigger": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "pr_urls": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "head_shas": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "key",
+    "goal"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_handoffs",
+  "description": "Handoff inbox, newest first. to: recipient label (aliases match); default SLASH_PRO_AGENT, else every\nrecipient. state: `open,claimed` (default), any comma list or `all`. Lapsed claims reopen on read.",
+  "inputSchema": {
+   "properties": {
+    "to": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "state": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "update_handoff",
+  "description": "claim: take an open handoff (2-hour lease; the error names a current holder), then get_ticket.\nheartbeat: extend your lease by 2 hours. complete: finish yours; note_id: the result note, optional.\nblock: give yours up with a reason (required); a person reopens it.",
+  "inputSchema": {
+   "properties": {
+    "handoff_id": {
+     "type": "string"
+    },
+    "action": {
+     "enum": [
+      "claim",
+      "heartbeat",
+      "complete",
+      "block"
+     ],
+     "type": "string"
+    },
+    "note_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "reason": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "handoff_id",
+    "action"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "mark_deployed",
+  "description": "Add a `<version>으로 배포됨` system note to each ticket (max 50); tickets that have it are\nskipped.",
+  "inputSchema": {
+   "properties": {
+    "version": {
+     "type": "string"
+    },
+    "keys": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "version",
+    "keys"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_meeting",
+  "description": "part=overview: title, time, attendees, transcript, latest analysis run and summary, recording\nsessions. minutes: the latest minutes as markdown. summary: executive summary and check points as JSON.",
+  "inputSchema": {
+   "properties": {
+    "meeting_id": {
+     "type": "string"
+    },
+    "part": {
+     "default": "overview",
+     "enum": [
+      "overview",
+      "minutes",
+      "summary"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "meeting_id"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "find_transcript_excerpts",
+  "description": "Up to 3 transcript passages supporting query (a one-line statement, max 500 chars),\nfound by a server LLM: `[mm:ss–mm:ss] excerpt` plus a reason.",
+  "inputSchema": {
+   "properties": {
+    "meeting_id": {
+     "type": "string"
+    },
+    "query": {
+     "type": "string"
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "meeting_id",
+    "query"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_meetings",
+  "description": "Find meetings, most recent first. date_from / date_to: YYYY-MM-DD (whole day, KST, inclusive) or ISO\ndatetime. title: words in the title. series: a meeting id of a recurring series or a calendar series id. attendee:\npart of a name or a user id. limit: max 100. upcoming=True: scheduled meetings, soonest first, no other filters.",
+  "inputSchema": {
+   "properties": {
+    "date_from": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "date_to": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "title": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "series": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "attendee": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "upcoming": {
+     "default": false,
+     "type": "boolean"
+    },
+    "limit": {
+     "default": 20,
+     "type": "integer"
+    }
+   },
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "add_todo",
+  "description": "Add an approved to-do to a meeting (it takes the meeting's project).\nassignee: member name or user id. due: YYYY-MM-DD. evidence: the supporting utterance, verbatim.\nDevelopment work: create_ticket.",
+  "inputSchema": {
+   "properties": {
+    "meeting_id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "assignee": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "due": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "evidence": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "meeting_id",
+    "title"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "document_tree",
+  "description": "A project's document tree (title, type, page id).",
+  "inputSchema": {
+   "properties": {
+    "project_key": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "project_key"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_document",
+  "description": "A document with its plain-text body. markdown=True: only the body as markdown (the form\nwrite_document accepts).",
+  "inputSchema": {
+   "properties": {
+    "page_id": {
+     "type": "string"
+    },
+    "markdown": {
+     "default": false,
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "page_id"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "search_documents",
+  "description": "Search documents, ranked by the server (title/body BM25, title match, recent use). project_key\nnarrows to one project (default: whole workspace). page_id: matching lines inside that one page.",
+  "inputSchema": {
+   "properties": {
+    "text": {
+     "type": "string"
+    },
+    "project_key": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "page_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "text"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "write_document",
+  "description": "Write markdown to a page body. mode: append|replace (replace overwrites the whole body). source prepends a `> 출처:` block.\nThe workspace rules page is refused.",
+  "inputSchema": {
+   "properties": {
+    "page_id": {
+     "type": "string"
+    },
+    "markdown": {
+     "type": "string"
+    },
+    "mode": {
+     "default": "append",
+     "type": "string"
+    },
+    "source": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "page_id",
+    "markdown"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "create_document",
+  "description": "Create a markdown page under a section root: product|feature-specs|technical-docs|decisions|\nnotes|perspectives. product is the project's single strategy page (title ignored): the body replaces a skeleton-only\npage, else is appended. PRDs: create_prd.",
+  "inputSchema": {
+   "properties": {
+    "project_key": {
+     "type": "string"
+    },
+    "section": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "markdown": {
+     "type": "string"
+    },
+    "source": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "project_key",
+    "section",
+    "title",
+    "markdown"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_prds",
+  "description": "A project's PRDs; the id is for get_prd, create_ticket and assign_ticket_prd.",
+  "inputSchema": {
+   "properties": {
+    "project_key": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "project_key"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_prd",
+  "description": "Full PRD as markdown plus its member tickets (get_ticket shows only a 4,000-char summary).",
+  "inputSchema": {
+   "properties": {
+    "prd_page_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "prd_page_id"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "create_prd",
+  "description": "Create a PRD under the product strategy page. Section arguments fill the skeleton: problem, success\n(one sentence), scope (appetite), approach, risks, out_of_scope, verification, open_questions; lists become bullets.\nmarkdown instead replaces the whole body (not with sections). ticket_keys (max 20) are attached after creation.",
+  "inputSchema": {
+   "properties": {
+    "project_key": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "problem": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "success": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "scope": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "approach": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "risks": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "out_of_scope": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "verification": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "open_questions": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "ticket_keys": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "markdown": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "project_key",
+    "title"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "assign_ticket_prd",
+  "description": "Attach a ticket to a PRD of the same project; omit prd_page_id to detach.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "prd_page_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "key"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "ask_questions",
+  "description": "Ask the ticket's owner about missing readiness items, 1-4 questions, multiple choice preferred:\n[{rubric_key: goal|scope|acceptance|evidence|open_questions, question, options? (max 6), source_bullet?}].\nhandoff_id puts that handoff in input_required until answered. 409 when 4 are open.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "questions": {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    "handoff_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "key",
+    "questions"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_questions",
+  "description": "Readiness questions. key: that ticket's, state open (default)|answered|dismissed|waived|all.\nWithout key: open questions for to = \"me\" (default), a user id or a member name.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "to": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "state": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "readiness_refresh",
+  "description": "Re-judge a ticket's readiness (remaining assumptions); with open questions, shows them\ninstead. Max 3 per ticket per day.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "key"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "add_agenda_item",
+  "description": "Add an agenda line to the next occurrence of a recurring meeting (series_title: calendar title) or\nto a calendar instance (event_id); exactly one. Optional target: ticket_key, or project_key (its strategy page).\nThe same text again is not duplicated. 409 ambiguous_series lists candidate titles.",
+  "inputSchema": {
+   "properties": {
+    "text": {
+     "type": "string"
+    },
+    "series_title": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "event_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "evidence": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "project_key": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "ticket_key": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "text"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_outcomes",
+  "description": "A project's outcomes (desired user changes), recently updated first.",
+  "inputSchema": {
+   "properties": {
+    "project_key": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "project_key"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_outcome",
+  "description": "One outcome with its tickets, evidence and judgements. outcome: key (e.g. CORE-45) or id.",
+  "inputSchema": {
+   "properties": {
+    "outcome": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "outcome"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "create_outcome",
+  "description": "Create an outcome; title: the desired user change. stage: draft|executing|paused.\nDates: YYYY-MM-DD. Stage changes and judgements: web app.",
+  "inputSchema": {
+   "properties": {
+    "project_key": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "stage": {
+     "default": "draft",
+     "type": "string"
+    },
+    "scope": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "verification_method": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "start_date": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "target_date": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "project_key",
+    "title"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "update_outcome",
+  "description": "Change the given outcome fields; \"\" clears a text field (dates cannot be cleared). 409 if it\nchanged meanwhile: re-read with get_outcome and retry. Stage: web app.",
+  "inputSchema": {
+   "properties": {
+    "outcome": {
+     "type": "string"
+    },
+    "title": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "scope": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "verification_method": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "target": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "investment_limit": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "start_date": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "target_date": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "outcome"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "add_outcome_evidence",
+  "description": "Add evidence (observation, metric, user reaction) to an outcome. url: https only.\nmeeting_id: the source meeting.",
+  "inputSchema": {
+   "properties": {
+    "outcome": {
+     "type": "string"
+    },
+    "body": {
+     "type": "string"
+    },
+    "url": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "meeting_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "outcome",
+    "body"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "add_ticket_to_outcome",
+  "description": "Add a ticket to an outcome (same project; needs tickets:read, tickets:write, document:read).\nA ticket in another outcome gives 409 ticket_in_other_outcome unless move=True. Leaving a PRD-inherited outcome\nneeds confirm_leaves_legacy_prd=True.",
+  "inputSchema": {
+   "properties": {
+    "outcome": {
+     "type": "string"
+    },
+    "ticket_key": {
+     "type": "string"
+    },
+    "move": {
+     "default": false,
+     "type": "boolean"
+    },
+    "confirm_leaves_legacy_prd": {
+     "default": false,
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "outcome",
+    "ticket_key"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "remove_ticket_from_outcome",
+  "description": "Remove a ticket from an outcome (same scopes as add_ticket_to_outcome).",
+  "inputSchema": {
+   "properties": {
+    "outcome": {
+     "type": "string"
+    },
+    "ticket_key": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "outcome",
+    "ticket_key"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "replace_checklist",
+  "description": "Replace the agent-owned rows (`owner: agent`, any agent) of a ticket's checklist.\nitems: [{text, done?, id?}]; an id updates that row, no id adds one. People's rows and review results (✓/✗, feedback)\nstay; removing or rewording a reviewed row is refused.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "items": {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "key",
+    "items"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_evidence",
+  "description": "A ticket's evidence thread (pinned meeting transcript excerpts), oldest first.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "key"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "add_evidence",
+  "description": "Pin a meeting transcript excerpt (max 2000 chars) as ticket evidence; start_ms / end_ms from\nfind_transcript_excerpts.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "meeting_id": {
+     "type": "string"
+    },
+    "excerpt": {
+     "type": "string"
+    },
+    "start_ms": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "end_ms": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "speaker": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "key",
+    "meeting_id",
+    "excerpt"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "delete_evidence",
+  "description": "Delete evidence this agent added in this session.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "evidence_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "key",
+    "evidence_id"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "update_note",
+  "description": "Edit a plain note (add_note) this agent wrote in this session, within 10 minutes of writing.\nHandoff and verification notes can only be deleted.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "note_id": {
+     "type": "string"
+    },
+    "body": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "key",
+    "note_id",
+    "body"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "delete_note",
+  "description": "Delete a note this agent wrote in this session (same 10-minute window); the timeline keeps a\nmarker.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "note_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "key",
+    "note_id"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "delete_relation",
+  "description": "Remove the follows|blocks relation between two tickets; pass kind when both exist.",
+  "inputSchema": {
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "target_key": {
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "key",
+    "target_key"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "search",
+  "description": "Workspace search over titles, bodies, transcripts and decisions; every word must match. Needs document:read\nplus each kind's read scope. kinds: ticket|outcome|doc|meeting (default all). date_from / date_to: YYYY-MM-DD (KST)\nor ISO datetime. person: member name, user id or 'me': tickets they are assigned to or created, docs they\ncreated, outcomes they own, meetings they attended. sort: relevance|recent. limit: max 30 per kind.",
+  "inputSchema": {
+   "properties": {
+    "query": {
+     "type": "string"
+    },
+    "kinds": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "project_key": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "date_from": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "date_to": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "person": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "sort": {
+     "default": "relevance",
+     "type": "string"
+    },
+    "limit": {
+     "default": 8,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_doc_updates",
+  "description": "AI doc updates from meetings, for one page_id or one meeting_id (exactly one; meeting_id needs\ndocument:read and meetings:read).",
+  "inputSchema": {
+   "properties": {
+    "page_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "meeting_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "resolve_doc_update",
+  "description": "accept: insert a proposed update or unmark an applied one. revert: remove an applied one.\nreject: drop a proposed one. page_id: the update's page (list_doc_updates).",
+  "inputSchema": {
+   "properties": {
+    "update_id": {
+     "type": "string"
+    },
+    "page_id": {
+     "type": "string"
+    },
+    "action": {
+     "enum": [
+      "accept",
+      "revert",
+      "reject"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "update_id",
+    "page_id",
+    "action"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "refresh_doc_update",
+  "description": "Re-check a proposal against the latest page: content refreshed, or 409 duplicate|revoked.",
+  "inputSchema": {
+   "properties": {
+    "update_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "update_id"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "accept_all_doc_updates",
+  "description": "Accept every AI doc update of a page. The workspace rules page is refused.",
+  "inputSchema": {
+   "properties": {
+    "page_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "page_id"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ }
+]
