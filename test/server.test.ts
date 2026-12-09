@@ -5,7 +5,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { TOOL_GROUPS } from "../src/config.js";
-import { GROUPS, VERSION } from "../src/server.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+
+import { buildServer, GROUPS, VERSION } from "../src/server.js";
 import { ROUTE_SCOPES, call, callError, connect, jsonResponse, routeTemplate, setup, wsPath } from "./helpers.js";
 
 const DESTRUCTIVE = new Set([
@@ -30,12 +32,21 @@ const PYTHON_TOOLS = JSON.parse(readFileSync(new URL("../../test/fixtures/python
 
 test("tools/list is exactly what the Python 0.2.1 server published", async (t) => {
   // Names, descriptions, argument schemas and annotations, so `mcp__slash-pro__*` allowlists and
-  // agent habits keep working.
+  // agent habits keep working. Compared as the raw wire message (the SDK client would re-order
+  // keys): key order is part of what clients see and pay for.
   const { client } = setup(t);
-  const session = await connect(client);
-  const { tools } = await session.listTools();
-  await session.close();
-  assert.deepEqual(tools, PYTHON_TOOLS);
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await buildServer(client).connect(serverSide);
+  const replies = new Map<unknown, unknown>();
+  clientSide.onmessage = (message) => void ("id" in message && replies.set(message.id, message));
+  await clientSide.start();
+  await clientSide.send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } } });
+  await clientSide.send({ jsonrpc: "2.0", method: "notifications/initialized" });
+  await clientSide.send({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+  await new Promise((resolve) => setImmediate(resolve));
+  await clientSide.close();
+  const reply = replies.get(2) as { result: { tools: unknown[] } };
+  assert.equal(JSON.stringify(reply.result.tools), JSON.stringify(PYTHON_TOOLS));
 });
 
 test("tools are annotated", async (t) => {
