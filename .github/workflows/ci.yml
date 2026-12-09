@@ -18,34 +18,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.12", "3.13"]
+        node: ["20", "22", "24"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          version: "0.13.1"
-      - run: uv sync --locked --python ${{ matrix.python }}
-      - run: uv run ruff check
-      - run: uv run ruff format --check
-      - run: uv run pytest -q
-
-  # The server touches FastMCP internals (`_mcp_server`, `_tool_manager`); catch a breaking
-  # mcp 1.x release here before users upgrade into it.
-  mcp-latest:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
-        with:
-          version: "0.13.1"
-      - run: uv sync --locked --python 3.13
-      - run: uv pip install --upgrade "mcp<2"
-      - run: uv pip show mcp
-      - run: uv run --no-sync pytest -q
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      # Type check (strict, no unused locals/parameters) doubles as the lint.
+      - run: npx tsc
+      - run: npm test
+      - name: Package contents
+        run: npm pack --dry-run
+      - name: CLI smoke test
+        run: |
+          node dist/cli.js --version
+          node dist/cli.js --help > /dev/null
 
   audit:
     runs-on: ubuntu-latest
@@ -53,13 +43,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          version: "0.13.1"
-      - name: Audit locked runtime dependencies
-        run: |
-          uv export --locked --no-dev --no-emit-project --format requirements-txt > requirements.txt
-          uvx pip-audit==2.9.0 --strict --disable-pip -r requirements.txt
+          node-version: "24"
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=moderate
 
   secrets:
     runs-on: ubuntu-latest
