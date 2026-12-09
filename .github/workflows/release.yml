@@ -53,4 +53,6 @@ jobs:
           name: package
       # The tarball tested in `build` is the one published. No NPM_TOKEN: the registry trusts this
       # workflow through OIDC (trusted publisher configured on npmjs.com).
+      # Trusted publishing needs npm >= 11.5.1.
+      - run: npm install -g npm@^11.5.1 && npm --version
       - run: npm publish ./*.tgz --provenance --access public

@@ -16,3 +16,14 @@
 7. The `release.yml` workflow builds, tests, packs and waits on the `npm` environment: a maintainer approves it,
    and it publishes the tested tarball to npm with trusted publishing (OIDC) and provenance.
 8. Check `npx -y @sigcrew/slash-pro-mcp@x.y.z --version` from a clean machine.
+
+## First release only (0.3.0): bootstrap npm
+
+1. Confirm the `@sigcrew` scope (npm organisation) exists and the maintainers publishing it have 2FA.
+2. If npm does not let you register a trusted publisher for a package that does not exist yet, publish 0.3.0 once by
+   hand from a clean checkout of the `v0.3.0` tag: `npm ci && npm test && npm publish --access public`.
+   (Skip this if npm accepts a pending trusted publisher; then the tag workflow does the first publish.)
+3. On the package's npm settings page, add the trusted publisher: GitHub Actions, repository `sigcrew/slash-pro-mcp`,
+   workflow `release.yml`, environment `npm`.
+4. In the same settings, require two-factor authentication and disallow tokens for publishing, so only the
+   workflow can publish from then on. Revoke any token used for step 2.
