@@ -54,9 +54,9 @@ startup_timeout_sec = 30
 
 | 클라이언트 | 기존 항목 지우기 | 새로 등록 |
 |---|---|---|
-| Claude Code | `claude mcp remove slash-pro -s user` | `claude mcp add slash-pro -s user -- npx -y @sigcrew/slash-pro-mcp@0.3.0` (쓰던 `-e 이름=값`은 다시 붙이기) |
+| Claude Code | `claude mcp get slash-pro`로 범위(scope)와 env 확인 후 `claude mcp remove slash-pro -s <그 범위>` | `claude mcp add slash-pro -s <그 범위> -- npx -y @sigcrew/slash-pro-mcp@0.3.0` (확인한 `-e 이름=값`은 다시 붙이기) |
 | Codex CLI | `codex mcp remove slash-pro` | `codex mcp add slash-pro -- npx -y @sigcrew/slash-pro-mcp@0.3.0` 후 `startup_timeout_sec = 30`과 `env` 다시 넣기. 또는 `~/.codex/config.toml`에서 `command = "npx"`, `args = ["-y", "@sigcrew/slash-pro-mcp@0.3.0"]` |
-| Gemini CLI | `gemini mcp remove slash-pro` | `gemini mcp add slash-pro npx -y @sigcrew/slash-pro-mcp@0.3.0` |
+| Gemini CLI(`~/.gemini/settings.json`, `mcpServers`) | `slash-pro` 항목의 `"command": "uvx"`를 | `"command": "npx"`, `"args": ["-y", "@sigcrew/slash-pro-mcp@0.3.0"]`로. `env`는 그대로. `gemini mcp remove/add`는 기본이 프로젝트 범위이고 `env`가 빠지므로 파일을 직접 고치기 |
 | Cursor·Windsurf·Claude Desktop(JSON `mcpServers`) | `slash-pro` 항목의 `"command": "uvx"`를 | `"command": "npx"`, `"args": ["-y", "@sigcrew/slash-pro-mcp@0.3.0"]`로 (Claude Desktop은 `which npx`의 절대 경로) |
 | VS Code(`.vscode/mcp.json`, `servers`) | `slash-pro` 항목의 `"command": "uvx"`를 | `"command": "npx"`, `"args": ["-y", "@sigcrew/slash-pro-mcp@0.3.0"]`로. `inputs`·`env`는 그대로 |
 

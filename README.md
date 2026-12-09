@@ -59,9 +59,9 @@ Only the command changes: `uvx slash-pro-mcp==0.2.1` becomes `npx -y @sigcrew/sl
 
 | Client | Remove the old entry | Add the new one |
 |---|---|---|
-| Claude Code | `claude mcp remove slash-pro -s user` | `claude mcp add slash-pro -s user -- npx -y @sigcrew/slash-pro-mcp@0.3.0` (add back any `-e NAME=value` you used) |
+| Claude Code | `claude mcp get slash-pro` shows its scope (and env); then `claude mcp remove slash-pro -s <that scope>` | `claude mcp add slash-pro -s <that scope> -- npx -y @sigcrew/slash-pro-mcp@0.3.0` (add back any `-e NAME=value` it showed) |
 | Codex CLI | `codex mcp remove slash-pro` | `codex mcp add slash-pro -- npx -y @sigcrew/slash-pro-mcp@0.3.0`, then set `startup_timeout_sec = 30` and your `env` again. Or edit `~/.codex/config.toml`: `command = "npx"`, `args = ["-y", "@sigcrew/slash-pro-mcp@0.3.0"]` |
-| Gemini CLI | `gemini mcp remove slash-pro` | `gemini mcp add slash-pro npx -y @sigcrew/slash-pro-mcp@0.3.0` |
+| Gemini CLI (`~/.gemini/settings.json`, `mcpServers`) | in the `slash-pro` entry, replace `"command": "uvx"` | with `"command": "npx"` and `"args": ["-y", "@sigcrew/slash-pro-mcp@0.3.0"]`; `env` stays. Edit the file rather than `gemini mcp remove/add`, which default to project scope and drop `env` |
 | Cursor, Windsurf, Claude Desktop (JSON `mcpServers`) | in the `slash-pro` entry, replace `"command": "uvx"` | with `"command": "npx"` and `"args": ["-y", "@sigcrew/slash-pro-mcp@0.3.0"]` (Claude Desktop: the absolute path from `which npx`) |
 | VS Code (`.vscode/mcp.json`, `servers`) | in the `slash-pro` entry, replace `"command": "uvx"` | with `"command": "npx"` and `"args": ["-y", "@sigcrew/slash-pro-mcp@0.3.0"]`; `inputs` and `env` stay |
 
