@@ -16,12 +16,12 @@ Never include a real API token in a report. If you think a token was exposed, re
 
 | Version | Supported |
 |---|---|
-| 0.1.x (latest) | ✅ |
-| older | ❌ |
+| 0.3.x (latest, npm `@sigcrew/slash-pro-mcp`) | ✅ |
+| 0.2.x and older (PyPI `slash-pro-mcp`, Python) | ❌ — migrate to 0.3.x |
 
 ## Release integrity
 
-Releases are built and published only by the `release.yml` workflow from `v*` tags on commits that are on `main`, via PyPI Trusted Publishing (no stored PyPI token) with build provenance attestations. Maintainers should require reviewers on the `pypi` GitHub environment and protect `v*` tags so a single compromised account cannot publish.
+Releases are built and published only by the `release.yml` workflow from `v*` tags on commits that are on `main`, to npm via trusted publishing (OIDC, no stored npm token) with provenance. Maintainers should require reviewers on the `npm` GitHub environment and protect `v*` tags so a single compromised account cannot publish.
 
 ## Scope
 

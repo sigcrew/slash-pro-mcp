@@ -1,0 +1,44 @@
+{
+  "name": "@sigcrew/slash-pro-mcp",
+  "version": "0.3.0",
+  "description": "MCP server for SLASH: read and write tickets, meetings and documents from AI coding agents",
+  "license": "MIT",
+  "author": "SIG Inc.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "slash-pro",
+    "agents"
+  ],
+  "homepage": "https://github.com/sigcrew/slash-pro-mcp",
+  "bugs": "https://github.com/sigcrew/slash-pro-mcp/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sigcrew/slash-pro-mcp.git"
+  },
+  "type": "module",
+  "bin": {
+    "slash-pro-mcp": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "pretest": "tsc -p tsconfig.test.json",
+    "test": "node --test build-test/test/*.test.js",
+    "prepack": "tsc"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "typescript": "^5.9.3"
+  }
+}
