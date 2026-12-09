@@ -16,6 +16,9 @@ All notable changes to this project are documented here. The format follows
   each client. No new token is needed.
 - Transport failures name the Node error (e.g. `ECONNREFUSED`) where 0.2.x named the Python class (`ConnectError`);
   a malformed tool argument reports a JSON Schema error instead of a pydantic one.
+- No longer supported: abbreviated `login` options (`--lab` for `--label`; give the full name), `~user/…` in
+  `SLASH_PRO_TOKEN_FILE` (`~/…` still works), and a hyphenless UUID in `add_verification`'s `report.run_id`
+  (pass the id as `start_verification` returned it).
 - Requests have one overall 60 s deadline (0.2.x also had 10 s connect / 30 s read timeouts). The server refuses to
   start when `NODE_TLS_REJECT_UNAUTHORIZED=0` turns off TLS checks. Node's `NODE_EXTRA_CA_CERTS` and
   `NODE_USE_ENV_PROXY` are honoured by Node itself (0.2.x ignored proxy and CA variables).
