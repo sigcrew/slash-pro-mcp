@@ -3,6 +3,24 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-09
+
+### Changed
+- The server is now a Node.js package: `npx -y @sigcrew/slash-pro-mcp@0.3.0` (and `… login`), Node.js 20 or newer.
+  The Python package `slash-pro-mcp` on PyPI stays at 0.2.1 and is no longer maintained.
+- Kept as they were: the token file `~/.config/slash-pro/token` and its `chmod 600` rule, every `SLASH_PRO_*`
+  variable, the server name `slash-pro`, and every tool's name, description, arguments, defaults and annotations
+  (`tools/list` is byte-identical to 0.2.1), so `mcp__slash-pro__*` permission rules keep working. Tool output text,
+  `login` options and exit codes, `--help` and `--version` are unchanged.
+- Migrating: re-register the server with the new command; see "Migrating from the Python package" in the README for
+  each client. No new token is needed.
+- Transport failures name the Node error (e.g. `ECONNREFUSED`) where 0.2.x named the Python class (`ConnectError`);
+  a malformed tool argument reports a JSON Schema error instead of a pydantic one.
+- Requests have one overall 60 s deadline (0.2.x also had 10 s connect / 30 s read timeouts). The server refuses to
+  start when `NODE_TLS_REJECT_UNAUTHORIZED=0` turns off TLS checks. Node's `NODE_EXTRA_CA_CERTS` and
+  `NODE_USE_ENV_PROXY` are honoured by Node itself (0.2.x ignored proxy and CA variables).
+- Releases are published to npm with trusted publishing (OIDC) and provenance.
+
 ## [0.2.1] - 2026-11-17
 
 ### Fixed
