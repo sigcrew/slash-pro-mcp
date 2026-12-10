@@ -6,12 +6,139 @@
 
 로컬 **stdio** 클라이언트이고, 도구 하나가 SLASH REST 호출 하나(또는 몇 개)를 감쌉니다. 인증은 **본인의 개인 API 토큰**으로 합니다. 권한은 서버가 판단하고, 이 패키지는 권한을 따로 더하지 않습니다. 이 패키지가 더하는 몇 가지 제한은 안전망일 뿐 보안 경계가 아닙니다([보안](#보안) 참고).
 
-## 준비
+## 준비 (로컬 uvx 설치만 해당)
 
 - [uv](https://docs.astral.sh/uv/)(`uvx` 포함) 또는 Python 3.12+와 `pipx`
 - SLASH 워크스페이스. API 토큰(`et_…`)은 아래 `login`으로 받거나 웹 앱 설정에서 발급
 
-## 빠른 시작
+## 빠른 시작 (원격, 설치 없음)
+
+권장 방법입니다. SLASH가 같은 서버를 `https://echo-api.slash.pro/mcp`(MCP Streamable HTTP, 무상태)로 운영합니다. `uv`도 로컬 프로세스도 토큰 파일도 필요 없습니다.
+
+1. 웹 앱의 설정 → API 토큰에서 스코프 `tickets:read, tickets:write, document:read, document:write, meetings:read`로 토큰(`et_…`)을 발급합니다.
+2. 클라이언트에 서버를 등록합니다. 도구는 이 패키지 0.2.1과 같고(50개, 이름·인자 동일) 서버 이름도 `slash-pro`라서 기존 `mcp__slash-pro__*` 허용 목록이 그대로 동작합니다.
+
+### Claude Code
+
+```bash
+claude mcp add --transport http slash-pro -s user https://echo-api.slash.pro/mcp --header "Authorization: Bearer et_…"
+```
+
+### Codex
+
+셸에 `SLASH_PRO_TOKEN`을 export해 두면 Codex가 이를 bearer 토큰으로 보냅니다.
+
+```bash
+codex mcp add slash-pro --url https://echo-api.slash.pro/mcp --bearer-token-env-var SLASH_PRO_TOKEN
+```
+
+또는 `~/.codex/config.toml`에 직접:
+
+```toml
+[mcp_servers.slash-pro]
+url = "https://echo-api.slash.pro/mcp"
+bearer_token_env_var = "SLASH_PRO_TOKEN"
+```
+
+### Cursor — `~/.cursor/mcp.json`
+
+셸에 `SLASH_PRO_TOKEN`을 export해 두면 Cursor가 `${env:SLASH_PRO_TOKEN}`을 채워 넣으므로 파일에 토큰이 남지 않습니다. Cursor에는 MCP 서버를 추가하는 CLI 명령이 없습니다.
+
+```json
+{
+  "mcpServers": {
+    "slash-pro": {
+      "url": "https://echo-api.slash.pro/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:SLASH_PRO_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+### VS Code — `.vscode/mcp.json`
+
+입력 프롬프트를 쓰므로 토큰이 파일(과 git)에 남지 않습니다.
+
+```json
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "slash-token",
+      "description": "SLASH API token",
+      "password": true
+    }
+  ],
+  "servers": {
+    "slash-pro": {
+      "type": "http",
+      "url": "https://echo-api.slash.pro/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:slash-token}"
+      }
+    }
+  }
+}
+```
+
+### Gemini CLI — `~/.gemini/settings.json`
+
+```json
+{
+  "mcpServers": {
+    "slash-pro": {
+      "httpUrl": "https://echo-api.slash.pro/mcp",
+      "headers": {
+        "Authorization": "Bearer et_…"
+      }
+    }
+  }
+}
+```
+
+### Claude Desktop
+
+설정 파일이 로컬 명령만 지원하므로 [로컬 설치(uvx)](#로컬-설치-uvx)를 계속 쓰세요.
+
+### 오류
+
+| 상태 | 뜻 |
+|---|---|
+| 401 | 토큰이 없거나 유효하지 않음. `et_…` API 토큰만 받고 JWT는 받지 않음 |
+| 403 | 토큰 주인의 멤버십이 끝났거나, 도구에 필요한 스코프가 토큰에 없음 |
+| 413 | 요청 본문이 4 MB 초과 |
+| 429 | 토큰당 분당 120회 초과. `Retry-After`만큼 기다리세요 |
+| 400 | 잘못된 툴 그룹·모델 별칭·요청자 |
+
+## uvx에서 원격으로 옮기기
+
+1. 같은 범위(scope)의 옛 항목을 지우고 원격 항목을 추가합니다. Claude Code는 먼저 기존 항목을 확인하세요:
+
+   ```bash
+   claude mcp get slash-pro
+   claude mcp remove slash-pro -s user   # 위 명령에 나온 범위로
+   claude mcp add --transport http slash-pro -s user https://echo-api.slash.pro/mcp --header "Authorization: Bearer et_…"
+   ```
+
+2. uvx 환경 변수는 선택 헤더로 바뀝니다:
+
+   | uvx 변수 | 원격 헤더 |
+   |---|---|
+   | `SLASH_PRO_AGENT_MODEL` | `X-Agent-Model` (날짜 없는 모델 별칭) |
+   | `SLASH_PRO_REQUESTED_BY` | `X-Requested-By` (UTF-8, 100자까지) |
+   | `SLASH_PRO_AGENT` | `X-Slash-Pro-Agent` |
+   | `SLASH_PRO_WORKSPACE_RULES=0` | `X-Slash-Pro-Workspace-Rules: 0` (`false`·`no`·`off`도 가능) |
+   | `SLASH_PRO_TOOLS` | `X-Slash-Pro-Tools` 또는 쿼리 `?tools=tickets,documents` |
+
+3. 토큰 파일(`~/.config/slash-pro/token`)은 원격에서 쓰지 않습니다. 토큰은 헤더(또는 위의 환경 변수·입력 프롬프트)에 두세요. `SLASH_PRO_API_URL`·`SLASH_PRO_ALLOW_CUSTOM_API`도 적용되지 않습니다(주소 고정).
+
+> **토큰을 프로젝트 설정 파일(`.cursor/mcp.json`·`.vscode/mcp.json`·`.mcp.json`)에 직접 적지 마세요.** 이런 파일은 커밋됩니다. 환경 변수·입력 프롬프트 참조나 사용자 단위 설정을 쓰세요.
+
+## 로컬 설치 (uvx)
+
+Claude Desktop, 오프라인·자체 호스팅용입니다. 다른 클라이언트는 위의 원격 설정을 쓰세요.
 
 ```bash
 # 가장 간단한 방법: 링크와 코드가 나오면 브라우저에서 승인 (서버에 /device-codes 필요).
@@ -84,6 +211,7 @@ Codex·Cursor·VS Code·Claude Desktop·Gemini CLI·Windsurf 설정 예시는 [R
 
 - **권한 경계는 토큰입니다.** 필요한 스코프만 골라 발급하세요. 읽기만 할 때는 `tickets:read`·`document:read`·`meetings:read`면 되고, 쓰기까지 하는 일반 에이전트라면 `tickets:write`·`document:write`를 더합니다(`login` 기본값이 이 조합). 쓰기 스코프는 읽기를 포함하지 않습니다. `tickets:write`만 있는 토큰은 티켓 읽기가 모두 403입니다. `projects:write`를 주면 워크스페이스의 모든 프로젝트 이름과 설명을 바꿀 수 있습니다. 토큰은 에이전트마다 하나씩 따로 발급하고 공유하지 마세요.
 - **토큰 취급**: 로그·`repr`·오류·도구 결과에 토큰을 넣지 않고, 응답에 토큰이 섞여 오면 가립니다. macOS·Linux에서는 권한이 열린 토큰 파일을 거부하고(Windows는 검사 없음), 공백·제어문자가 섞인 토큰은 어디서나 거부합니다.
+- **원격 엔드포인트**: `https://echo-api.slash.pro/mcp`에서는 토큰이 TLS 위의 `Authorization` 헤더로 전달되고, 스코프는 서버가 검사합니다. 토큰당 분당 120회, 본문 4 MB로 제한합니다. 토큰 파일 권한·호스트 허용 목록 같은 클라이언트 쪽 검사는 uvx 설치에만 해당합니다.
 - **토큰이 갈 수 있는 곳**: API 호스트는 `echo-api.slash.pro`만 허용합니다. 루프백을 포함한 그 밖의 호스트는 `SLASH_PRO_ALLOW_CUSTOM_API=<그 호스트>`(개발·자체 호스팅 전용)가 필요하고, 토큰은 `SLASH_PRO_TOKEN` 값으로만 받으며 토큰 파일은 읽지 않습니다. 남는 위험: 커스텀 호스트를 지정한 프로젝트 설정이 셸에 export한 `SLASH_PRO_TOKEN`을 참조할 수는 있으니, 토큰은 export보다 토큰 파일로 두고 프로젝트 MCP 설정은 확인한 뒤 신뢰하세요. 설정 오류 메시지에는 `scheme://host`만 나옵니다.
 - **전송**: HTTPS만 허용하고 TLS 검증은 항상 켜 둡니다. 프록시·CA 환경변수(`HTTPS_PROXY`·`SSL_CERT_FILE` 등)는 **일부러 무시**합니다(`trust_env=False`). 리다이렉트는 따라가지 않고, 연결 10초·읽기 30초 타임아웃과 요청 전체 60초, 도구 호출 전체 120초 기한을 둡니다. 응답은 압축 없이 받고(압축 응답은 본문을 읽기 전에 거부) 10 MB로 제한합니다.
 - **입력 검증**: 경로에 들어가는 id·티켓 키는 도구 인자로 받은 것이든 서버가 돌려준 것이든 모두 검증하고 퍼센트 인코딩합니다. 그래서 `../`나 `?x=` 같은 경로·쿼리를 끼워 넣을 수 없습니다.

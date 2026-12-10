@@ -6,12 +6,139 @@ An [MCP](https://modelcontextprotocol.io) server for [SLASH](https://app.slash.p
 
 It is a thin local **stdio** client. Each tool makes one REST call (or a few) to the SLASH API, authenticated with **your personal API token**. The server enforces authorization; this package adds no permissions of its own, and its few extra limits are a safety net, not a security boundary (see [Security model](#security-model)).
 
-## Requirements
+## Requirements (local uvx install only)
 
 - [uv](https://docs.astral.sh/uv/) (provides `uvx`), or Python 3.12+ with `pipx`
 - A SLASH workspace. The API token (`et_…`) comes from `login` below, or from the web app's settings
 
-## Quick start
+## Quick start (remote, no install)
+
+The recommended setup. SLASH hosts the same server at `https://echo-api.slash.pro/mcp` (MCP Streamable HTTP, stateless). Nothing to install: no `uv`, no local process, no token file.
+
+1. In the web app, open Settings → API tokens and create a token (`et_…`) with the scopes `tickets:read, tickets:write, document:read, document:write, meetings:read`.
+2. Register the server in your client. The tools are identical to this package's 0.2.1 (50 tools, same names and arguments) and the server name is `slash-pro`, so existing `mcp__slash-pro__*` allowlists keep working.
+
+### Claude Code
+
+```bash
+claude mcp add --transport http slash-pro -s user https://echo-api.slash.pro/mcp --header "Authorization: Bearer et_…"
+```
+
+### Codex
+
+Export the token in your shell as `SLASH_PRO_TOKEN`; Codex sends it as the bearer token.
+
+```bash
+codex mcp add slash-pro --url https://echo-api.slash.pro/mcp --bearer-token-env-var SLASH_PRO_TOKEN
+```
+
+Or in `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.slash-pro]
+url = "https://echo-api.slash.pro/mcp"
+bearer_token_env_var = "SLASH_PRO_TOKEN"
+```
+
+### Cursor — `~/.cursor/mcp.json`
+
+Export the token in your shell as `SLASH_PRO_TOKEN`; Cursor fills in `${env:SLASH_PRO_TOKEN}` so the file holds no token. Cursor has no CLI command for adding MCP servers.
+
+```json
+{
+  "mcpServers": {
+    "slash-pro": {
+      "url": "https://echo-api.slash.pro/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:SLASH_PRO_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+### VS Code — `.vscode/mcp.json`
+
+The input prompt keeps the token out of the file (and out of git).
+
+```json
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "slash-token",
+      "description": "SLASH API token",
+      "password": true
+    }
+  ],
+  "servers": {
+    "slash-pro": {
+      "type": "http",
+      "url": "https://echo-api.slash.pro/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:slash-token}"
+      }
+    }
+  }
+}
+```
+
+### Gemini CLI — `~/.gemini/settings.json`
+
+```json
+{
+  "mcpServers": {
+    "slash-pro": {
+      "httpUrl": "https://echo-api.slash.pro/mcp",
+      "headers": {
+        "Authorization": "Bearer et_…"
+      }
+    }
+  }
+}
+```
+
+### Claude Desktop
+
+Keep using the [local uvx install](#local-install-uvx): its config file only supports local commands.
+
+### Errors
+
+| Status | Meaning |
+|---|---|
+| 401 | Missing or invalid token. Only `et_…` API tokens are accepted, not JWTs |
+| 403 | The token's membership has ended, or the tool needs a scope the token lacks |
+| 413 | Request body over 4 MB |
+| 429 | Over 120 requests per minute per token; wait for `Retry-After` |
+| 400 | Bad tools group, model alias or requester |
+
+## Moving from uvx to remote
+
+1. Remove the old entry from the same scope, then add the remote one. With Claude Code, check the existing entry first:
+
+   ```bash
+   claude mcp get slash-pro
+   claude mcp remove slash-pro -s user   # use the scope that command showed
+   claude mcp add --transport http slash-pro -s user https://echo-api.slash.pro/mcp --header "Authorization: Bearer et_…"
+   ```
+
+2. The uvx environment variables map to optional request headers:
+
+   | uvx variable | Remote header |
+   |---|---|
+   | `SLASH_PRO_AGENT_MODEL` | `X-Agent-Model` (a date-free model alias) |
+   | `SLASH_PRO_REQUESTED_BY` | `X-Requested-By` (UTF-8, up to 100 characters) |
+   | `SLASH_PRO_AGENT` | `X-Slash-Pro-Agent` |
+   | `SLASH_PRO_WORKSPACE_RULES=0` | `X-Slash-Pro-Workspace-Rules: 0` (also `false`, `no`, `off`) |
+   | `SLASH_PRO_TOOLS` | `X-Slash-Pro-Tools`, or the query string `?tools=tickets,documents` |
+
+3. The token file (`~/.config/slash-pro/token`) is not used by remote: put the token in the header (or the env var / input prompt above). `SLASH_PRO_API_URL` and `SLASH_PRO_ALLOW_CUSTOM_API` don't apply either; the URL is fixed.
+
+> **Never put a literal token in a project-level config file** such as `.cursor/mcp.json`, `.vscode/mcp.json` or `.mcp.json`. Those files get committed. Use an env var or input-prompt reference, or your user-level config.
+
+## Local install (uvx)
+
+For Claude Desktop, offline use and self-hosting. Other clients should use the [remote setup](#quick-start-remote-no-install).
 
 1. Sign in from the terminal. This prints a link and a code; approve it in the browser (needs a SLASH server with `/device-codes`) and the token is saved to `~/.config/slash-pro/token` (chmod 600, never printed):
 
@@ -259,6 +386,7 @@ Some actions are **human-only on purpose**, and no tools exist for them: re-pare
 
   Use one token per agent and label it with the agent's name. Never share tokens. Tokens expire, so revoke and reissue them in the web app.
 - **Token handling.** The token is read from the environment or a `chmod 600` file. On macOS and Linux the server refuses group/world-accessible token files (Windows has no such check); it refuses tokens with whitespace or control characters everywhere. The token is never logged, never put in `repr`, error text or tool output, and is redacted if a response ever includes it. httpx, httpcore and mcp logging is kept at WARNING.
+- **Remote endpoint.** On `https://echo-api.slash.pro/mcp` the token travels in the `Authorization` header over TLS, and the server enforces the scopes. Requests are limited to 120 per minute per token and 4 MB per body. The client-side checks described here (token-file permission, host allowlist) apply only to the uvx install.
 - **Where the token can go.** Only `echo-api.slash.pro` is accepted as the API host. Any other host, loopback included, needs `SLASH_PRO_ALLOW_CUSTOM_API=<that exact host>` (development / self-hosting only) and then accepts only a literal `SLASH_PRO_TOKEN` — token files are never read for a custom host, so editing the URL in a config file cannot send your saved token file elsewhere. Residual risk: a project-level config that sets a custom host could still reference a `SLASH_PRO_TOKEN` you exported in your shell (for example `${env:SLASH_PRO_TOKEN}`), so prefer the token file over exporting the token, and review project MCP configs before trusting them. Hosts must be lowercase ASCII (no IDN, backslashes, `;`, spaces or credentials). Configuration errors show only `scheme://host`.
 - **Transport.** HTTPS only (plain HTTP works only for loopback during development), and TLS verification is always on with no option to turn it off. Proxy and custom-CA environment variables (`HTTPS_PROXY`, `SSL_CERT_FILE`, …) are **ignored on purpose** (`trust_env=False`), so the environment cannot reroute or intercept the token. Redirects are never followed. Each request has a 10 s connect timeout, a 30 s read timeout and an overall 60 s deadline; each tool call has an overall 120 s deadline. Responses are requested uncompressed (a compressed reply is refused before its body is read) and capped at 10 MB.
 - **Input hygiene.** Ids and ticket keys are validated and percent-encoded before they go into a URL path — both those from tool arguments and those returned by the server. A model can't inject path traversal (`../`) or query strings (`?x=`). The workspace id must be a UUID.
