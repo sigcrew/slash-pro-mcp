@@ -24,9 +24,15 @@
 claude mcp add --transport http slash-pro -s user https://echo-api.slash.pro/mcp --header "Authorization: Bearer et_…"
 ```
 
-### Codex — `~/.codex/config.toml`
+### Codex
 
 셸에 `SLASH_PRO_TOKEN`을 export해 두면 Codex가 이를 bearer 토큰으로 보냅니다.
+
+```bash
+codex mcp add slash-pro --url https://echo-api.slash.pro/mcp --bearer-token-env-var SLASH_PRO_TOKEN
+```
+
+또는 `~/.codex/config.toml`에 직접:
 
 ```toml
 [mcp_servers.slash-pro]

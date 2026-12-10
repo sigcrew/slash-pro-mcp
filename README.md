@@ -24,9 +24,15 @@ The recommended setup. SLASH hosts the same server at `https://echo-api.slash.pr
 claude mcp add --transport http slash-pro -s user https://echo-api.slash.pro/mcp --header "Authorization: Bearer et_…"
 ```
 
-### Codex — `~/.codex/config.toml`
+### Codex
 
 Export the token in your shell as `SLASH_PRO_TOKEN`; Codex sends it as the bearer token.
+
+```bash
+codex mcp add slash-pro --url https://echo-api.slash.pro/mcp --bearer-token-env-var SLASH_PRO_TOKEN
+```
+
+Or in `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.slash-pro]
