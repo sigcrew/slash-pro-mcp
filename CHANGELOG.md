@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Docs
+- Remote endpoint (`https://echo-api.slash.pro/mcp`) is now the recommended setup, with per-client
+  config and a uvx-to-remote migration guide. The uvx install is kept as "Local install (uvx)".
+
 ## [0.2.1] - 2026-11-17
 
 ### Fixed
