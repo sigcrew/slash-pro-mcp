@@ -42,13 +42,15 @@ bearer_token_env_var = "SLASH_PRO_TOKEN"
 
 ### Cursor — `~/.cursor/mcp.json`
 
+Export the token in your shell as `SLASH_PRO_TOKEN`; Cursor fills in `${env:SLASH_PRO_TOKEN}` so the file holds no token. Cursor has no CLI command for adding MCP servers.
+
 ```json
 {
   "mcpServers": {
     "slash-pro": {
       "url": "https://echo-api.slash.pro/mcp",
       "headers": {
-        "Authorization": "Bearer et_…"
+        "Authorization": "Bearer ${env:SLASH_PRO_TOKEN}"
       }
     }
   }

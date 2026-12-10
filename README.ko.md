@@ -42,13 +42,15 @@ bearer_token_env_var = "SLASH_PRO_TOKEN"
 
 ### Cursor — `~/.cursor/mcp.json`
 
+셸에 `SLASH_PRO_TOKEN`을 export해 두면 Cursor가 `${env:SLASH_PRO_TOKEN}`을 채워 넣으므로 파일에 토큰이 남지 않습니다. Cursor에는 MCP 서버를 추가하는 CLI 명령이 없습니다.
+
 ```json
 {
   "mcpServers": {
     "slash-pro": {
       "url": "https://echo-api.slash.pro/mcp",
       "headers": {
-        "Authorization": "Bearer et_…"
+        "Authorization": "Bearer ${env:SLASH_PRO_TOKEN}"
       }
     }
   }
